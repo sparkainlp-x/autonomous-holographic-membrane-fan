@@ -1,0 +1,314 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Copyright (c) 2026 Jean-Francois Brisson (Spark AI NLP) -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autonomous Holographic Membrane — LED Fan</title>
+<style>
+  html, body { margin:0; padding:0; background:#000; color:#e8f4ff;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #stage { display:flex; align-items:center; justify-content:center;
+    width:100vw; height:100vh; background:#000; }
+  canvas { background:#000; display:block; }
+  #ui { position:fixed; left:0; right:0; bottom:0; padding:10px 14px;
+    background:rgba(0,0,0,.82); border-top:1px solid #123; font-size:14px; }
+  #ui .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { background:#06283d; color:#cfefff; border:1px solid #1b5b7d;
+    border-radius:8px; padding:6px 12px; cursor:pointer; font-size:14px; }
+  button:hover { background:#0a3a56; }
+  details { margin-top:8px; }
+  label { margin-right:14px; white-space:nowrap; }
+  #limits { max-width:900px; margin:0 auto; padding:18px; line-height:1.5; }
+  #phase { font-weight:600; color:#ffd76a; }
+  body.fan #ui, body.fan #limits { display:none; }
+  body.fan { overflow:hidden; cursor:none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" width="1080" height="1080"></canvas></div>
+
+<div id="ui">
+  <div class="row">
+    <strong id="title">Autonomous Holographic Membrane</strong>
+    <span id="phase"></span>
+    <span id="metrics"></span>
+    <button id="langBtn" type="button">FR</button>
+    <button id="fanBtn" type="button">Fan mode (?fan=1)</button>
+    <button id="recBtn" type="button">● Record loop</button>
+    <button id="pngBtn" type="button">PNG frame</button>
+  </div>
+  <details>
+    <summary id="advLabel">Advanced (optional — simulation is autonomous)</summary>
+    <div class="row" style="margin-top:8px">
+      <label><span data-i18n="speed">Speed</span>
+        <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1"></label>
+      <label><span data-i18n="agents">Agents</span>
+        <input id="agents" type="range" min="80" max="420" step="20" value="220"></label>
+      <label><span data-i18n="glow">Glow</span>
+        <input id="glow" type="range" min="0" max="2" step="0.1" value="1"></label>
+    </div>
+  </details>
+</div>
+
+<section id="limits">
+  <h2 data-i18n="limitsTitle">Honest limits</h2>
+  <p data-i18n="limitsBody">Classical toy simulation only. “Membrane”, “healer” and
+  “crystallize” are metaphors visualizing measured laws from the companion
+  membrane repositories (triad 3.546 vs 1.466 sum; ~22% self-knowing threshold;
+  common-mode order perfectly ordered, perfectly wrong; symmetry autocorrection
+  10/10 on its testbed). No claim about nature, brains, quantum mechanics,
+  consciousness, healing, or living systems. The LED fan shows a spinning-LED
+  persistence-of-vision image, not a true optical hologram.</p>
+</section>
+
+<script src="sim.js"></script>
+<script>
+(function () {
+  'use strict';
+  var q = new URLSearchParams(location.search);
+  var fan = q.get('fan') === '1';
+  var portrait = q.get('ratio') === '9:16' || q.get('mode') === 'portrait';
+  var size = parseInt(q.get('size') || '1080', 10);
+  if (!(size >= 240 && size <= 2160)) size = 1080;
+  var lang = q.get('lang') === 'fr' ? 'fr' : 'en';
+  var seed = parseInt(q.get('seed') || '20261217', 10);
+
+  var cv = document.getElementById('cv');
+  cv.width = size;
+  cv.height = portrait ? Math.round(size * 16 / 9) : size;
+  if (fan) document.body.classList.add('fan');
+
+  function fit() {
+    var s = Math.min(innerWidth / cv.width, innerHeight / cv.height);
+    cv.style.width = Math.floor(cv.width * s) + 'px';
+    cv.style.height = Math.floor(cv.height * s) + 'px';
+  }
+  addEventListener('resize', fit); fit();
+
+  var I18N = {
+    en: { title: 'Autonomous Holographic Membrane', adv: 'Advanced (optional — simulation is autonomous)',
+      speed: 'Speed', agents: 'Agents', glow: 'Glow',
+      limitsTitle: 'Honest limits',
+      phase: { common: 'Common-mode: perfectly ordered, perfectly wrong',
+        arrival: 'Triad arrives — scattered nucleation',
+        crystallize: '22% self-knowing crystallizes the whole',
+        fragment: 'Fragment dims — pattern recreates',
+        hold: 'Crystallized — no one left behind',
+        reset: 'Loop resets' },
+      cryst: 'crystallized', err: 'mean error' },
+    fr: { title: 'Membrane holographique autonome', adv: 'Avancé (optionnel — simulation autonome)',
+      speed: 'Vitesse', agents: 'Agents', glow: 'Éclat',
+      limitsTitle: 'Limites honnêtes',
+      phase: { common: 'Mode commun : parfaitement ordonné, parfaitement faux',
+        arrival: 'La triade arrive — nucléation dispersée',
+        crystallize: '22 % de conscience de soi cristallise le tout',
+        fragment: 'Le fragment s’efface — le motif se recrée',
+        hold: 'Cristallisé — personne laissé derrière',
+        reset: 'La boucle recommence' },
+      cryst: 'cristallisé', err: 'erreur moyenne' }
+  };
+  var FR_LIMITS = 'Simulation jouet classique seulement. « Membrane », ' +
+    '« guérisseur » et « cristalliser » sont des métaphores visualisant des ' +
+    'lois mesurées des dépôts membrane compagnons (triade 3,546 contre somme ' +
+    '1,466 ; seuil ~22 % de conscience de soi ; ordre en mode commun ' +
+    'parfaitement ordonné, parfaitement faux ; autocorrection de symétrie ' +
+    '10/10 sur son banc d’essai). Aucune prétention sur la nature, le cerveau, ' +
+    'la mécanique quantique, la conscience, la guérison ou le vivant. Le ' +
+    'ventilateur LED montre une image par persistance rétinienne, pas un ' +
+    'vrai hologramme optique.';
+
+  function applyLang() {
+    var t = I18N[lang];
+    document.documentElement.lang = lang;
+    document.getElementById('title').textContent = t.title;
+    document.getElementById('advLabel').textContent = t.adv;
+    document.getElementById('langBtn').textContent = lang === 'en' ? 'FR' : 'EN';
+    document.querySelectorAll('[data-i18n]').forEach(function (el) {
+      var k = el.getAttribute('data-i18n');
+      if (k === 'limitsBody') {
+        if (lang === 'fr') el.textContent = FR_LIMITS;
+      } else if (t[k]) el.textContent = t[k];
+    });
+  }
+  applyLang();
+  document.getElementById('langBtn').onclick = function () {
+    lang = lang === 'en' ? 'fr' : 'en'; applyLang();
+  };
+  document.getElementById('fanBtn').onclick = function () {
+    var u = new URL(location.href); u.searchParams.set('fan', '1');
+    location.href = u.toString();
+  };
+
+  var sim = MembraneSim.createSim({ n: 220, seed: seed });
+  var speedEl = document.getElementById('speed');
+  var agentsEl = document.getElementById('agents');
+  var glowEl = document.getElementById('glow');
+  agentsEl.onchange = function () {
+    sim = MembraneSim.createSim({ n: parseInt(agentsEl.value, 10), seed: seed });
+  };
+
+  var ctx = cv.getContext('2d');
+  var start = performance.now();
+  var lastPhase = '';
+
+  function colour(theta, dim) {
+    // Wrong/common-mode = magenta-red; healthy pattern = gold-cyan.
+    var e = Math.min(1, Math.abs(MembraneSim.wrap(theta)) / 1.2);
+    var r = Math.round(255 * e + 80 * (1 - e));
+    var g = Math.round(60 * e + 220 * (1 - e));
+    var b = Math.round(140 * e + 255 * (1 - e));
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + (1 - 0.85 * dim) + ')';
+  }
+
+  function drawTriad(pos, kind, cx, cy, R, t) {
+    var x = cx + pos.x * R, y = cy + pos.y * R;
+    var s = R * 0.055 * (1 + 0.08 * Math.sin(t * 2.4));
+    ctx.save();
+    ctx.shadowBlur = 28 * parseFloat(glowEl.value);
+    if (kind === 'observer') {          // eye
+      ctx.strokeStyle = '#9fdcff'; ctx.shadowColor = '#39b6ff'; ctx.lineWidth = s * 0.16;
+      ctx.beginPath(); ctx.ellipse(x, y, s, s * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#dff6ff';
+      ctx.beginPath(); ctx.arc(x, y, s * 0.3, 0, Math.PI * 2); ctx.fill();
+    } else if (kind === 'calibrator') { // compass / gear ring
+      ctx.strokeStyle = '#ffd76a'; ctx.shadowColor = '#ffb300'; ctx.lineWidth = s * 0.16;
+      ctx.beginPath(); ctx.arc(x, y, s * 0.72, 0, Math.PI * 2); ctx.stroke();
+      for (var k = 0; k < 4; k++) {
+        var a = t * 0.7 + k * Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * s * 0.72, y + Math.sin(a) * s * 0.72);
+        ctx.lineTo(x + Math.cos(a) * s * 1.05, y + Math.sin(a) * s * 1.05);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#fff3c4';
+      ctx.beginPath(); ctx.arc(x, y, s * 0.22, 0, Math.PI * 2); ctx.fill();
+    } else {                            // healer: blue heart
+      ctx.fillStyle = '#2f9bff'; ctx.shadowColor = '#2f9bff';
+      ctx.beginPath();
+      ctx.moveTo(x, y + s * 0.85);
+      ctx.bezierCurveTo(x - s * 1.5, y - s * 0.1, x - s * 0.7, y - s * 1.15, x, y - s * 0.35);
+      ctx.bezierCurveTo(x + s * 0.7, y - s * 1.15, x + s * 1.5, y - s * 0.1, x, y + s * 0.85);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function frame(now) {
+    var speed = parseFloat(speedEl.value || '1');
+    var t = ((now - start) / 1000) * speed;
+    var regime = MembraneSim.directorAt(t);
+    // Fixed-step the physics so behaviour matches the headless test at 60 Hz.
+    var steps = Math.max(1, Math.round(speed));
+    for (var sIdx = 0; sIdx < steps; sIdx++) MembraneSim.step(sim, regime, t);
+
+    var W = cv.width, H = cv.height;
+    var cx = W / 2, cy = H / 2;
+    var R = Math.min(W, H) * 0.46; // circular fan-safe zone; edges stay black
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+
+    // Faint safe-zone ring + interference circles (inside the disc only).
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+    var grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    grad.addColorStop(0, 'rgba(10,40,70,0.55)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    ctx.strokeStyle = 'rgba(80,180,255,0.16)'; ctx.lineWidth = 2;
+    for (var ring = 1; ring <= 3; ring++) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * ring / 3.4, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Gold web between crystallized neighbours.
+    var agents = sim.agents, i, j;
+    ctx.lineWidth = Math.max(1, R * 0.0022);
+    for (i = 0; i < agents.length; i++) {
+      if (Math.abs(MembraneSim.wrap(agents[i].theta)) >= 0.15) continue;
+      for (j = 0; j < agents[i].neighbours.length; j++) {
+        var nb = agents[agents[i].neighbours[j]];
+        if (Math.abs(MembraneSim.wrap(nb.theta)) >= 0.15) continue;
+        ctx.strokeStyle = 'rgba(255,205,80,' + (0.35 * (1 - agents[i].dim)) + ')';
+        ctx.beginPath();
+        ctx.moveTo(cx + agents[i].x * R, cy + agents[i].y * R);
+        ctx.lineTo(cx + nb.x * R, cy + nb.y * R);
+        ctx.stroke();
+      }
+    }
+
+    // Agents: glowing fragments; self-knowing units carry a white core.
+    var glow = parseFloat(glowEl.value || '1');
+    for (i = 0; i < agents.length; i++) {
+      var a = agents[i];
+      var x = cx + a.x * R, y = cy + a.y * R;
+      var pulse = 1 + 0.25 * Math.sin(t * 3 + i);
+      var rad = R * 0.011 * pulse;
+      ctx.save();
+      ctx.shadowBlur = 16 * glow;
+      ctx.shadowColor = colour(a.theta, a.dim);
+      ctx.fillStyle = colour(a.theta, a.dim);
+      ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+      if (a.selfKnowing) {
+        ctx.fillStyle = 'rgba(255,255,255,' + (0.95 - 0.8 * a.dim) + ')';
+        ctx.beginPath(); ctx.arc(x, y, rad * 0.42, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    if (regime.triad.observer) drawTriad(sim.triadPos.observer, 'observer', cx, cy, R, t);
+    if (regime.triad.calibrator) drawTriad(sim.triadPos.calibrator, 'calibrator', cx, cy, R, t);
+    if (regime.triad.healer) drawTriad(sim.triadPos.healer, 'healer', cx, cy, R, t);
+    ctx.restore();
+
+    if (!fan) {
+      if (regime.phase !== lastPhase) {
+        lastPhase = regime.phase;
+        document.getElementById('phase').textContent = I18N[lang].phase[regime.phase];
+      }
+      var m = MembraneSim.metrics(sim);
+      document.getElementById('metrics').textContent =
+        Math.round(m.crystallized * 100) + '% ' + I18N[lang].cryst +
+        ' · ' + I18N[lang].err + ' ' + m.meanErr.toFixed(3);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Record one 60 s loop from the canvas (MP4 where the browser supports it,
+  // otherwise WebM — convert with ffmpeg, see README).
+  var recorder = null, chunks = [];
+  document.getElementById('recBtn').onclick = function () {
+    if (recorder) { recorder.stop(); return; }
+    var stream = cv.captureStream(30);
+    var mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']
+      .find(function (m) { return window.MediaRecorder && MediaRecorder.isTypeSupported(m); });
+    if (!mime) { alert('MediaRecorder not supported in this browser.'); return; }
+    chunks = [];
+    recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+    recorder.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = function () {
+      var ext = mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+      var blob = new Blob(chunks, { type: mime });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'autonomous-holographic-membrane-fan-loop.' + ext;
+      a.click();
+      recorder = null;
+      document.getElementById('recBtn').textContent = '● Record loop';
+    };
+    recorder.start();
+    this.textContent = '■ Stop recording';
+    setTimeout(function () { if (recorder) recorder.stop(); }, 60500);
+  };
+  document.getElementById('pngBtn').onclick = function () {
+    var a = document.createElement('a');
+    a.href = cv.toDataURL('image/png');
+    a.download = 'autonomous-holographic-membrane-frame.png';
+    a.click();
+  };
+})();
+</script>
+</body>
+</html>
