@@ -1,0 +1,28 @@
+{
+  "access_right": "open",
+  "creators": [
+    {
+      "affiliation": "Spark AI NLP, Fredericton, New Brunswick, Canada",
+      "name": "Brisson, Jean-Fran\u00e7ois",
+      "orcid": "0009-0000-9778-5374"
+    }
+  ],
+  "description": "<p>A soap bubble with a smart door: good help in, stranger out. Autonomous holographic membrane fan: holographic/avatar research prototype. Concept/prototype only, no deployment or product claim. Zero external replication so far. FAILs and negative results are kept in the repository.</p>",
+  "keywords": [
+    "synthetic",
+    "negative results",
+    "reproducible",
+    "zero external replication"
+  ],
+  "language": "eng",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/sparkainlp-x/autonomous-holographic-membrane-fan",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "title": "Autonomous holographic membrane fan",
+  "upload_type": "software",
+  "version": "0.1.0"
+}
