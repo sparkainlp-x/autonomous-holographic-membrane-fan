@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+title: "Autonomous holographic membrane fan"
+type: software
+authors:
+  - family-names: "Brisson"
+    given-names: "Jean-François"
+    orcid: "https://orcid.org/0009-0000-9778-5374"
+    affiliation: "Spark AI NLP, Fredericton, New Brunswick, Canada"
+repository-code: "https://github.com/sparkainlp-x/autonomous-holographic-membrane-fan"
+version: 0.1.0
+abstract: "A soap bubble with a smart door: good help in, stranger out. Autonomous holographic membrane fan: holographic/avatar research prototype. Concept/prototype only, no deployment or product claim. Zero external replication so far. FAILs and negative results are kept in the repository."
+keywords:
+  - "synthetic"
+  - "negative-results"
+  - "reproducible"
+  - "zero-external-replication"
